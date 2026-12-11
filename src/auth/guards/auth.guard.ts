@@ -9,7 +9,7 @@ import { ClientProxy } from '@nestjs/microservices';
 
 import { Request } from 'express';
 import { firstValueFrom } from 'rxjs';
-import { NATS_SERVICE } from 'src/config';
+import { NATS_SERVICE } from '../../config';
 import { AuthenticatedRequest } from '../interfaces/authenticated-request.interface';
 import { CurrentUser } from '../interfaces/current-user.interface';
 

@@ -4,7 +4,8 @@ import { IsInt, IsPositive } from 'class-validator';
 export class OrderItemDto {
   @IsInt()
   @IsPositive()
-  productId!: number;
+  @Type(() => Number)
+  bookId!: number;
 
   @IsInt()
   @IsPositive()

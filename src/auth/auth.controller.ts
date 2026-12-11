@@ -1,8 +1,17 @@
-import { Controller, Inject, Post, Get, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Inject,
+  Post,
+  Get,
+  Body,
+  UseGuards,
+  Patch,
+} from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
-import { NATS_SERVICE } from 'src/config';
-import { LoginUserDto, RegisterUserDto } from './dto';
-import { catchError } from 'rxjs';
+import { NATS_SERVICE } from '../config';
+import { LoginUserDto, RegisterUserDto, UpdateProfileDto } from './dto';
+import { catchError, tap } from 'rxjs';
+import { AuthResponse } from './interfaces/auth-response.interface';
 import { AuthGuard } from './guards/auth.guard';
 import type { CurrentUser } from './interfaces/current-user.interface';
 import { User } from './decorators/user.decorator';
@@ -14,11 +23,16 @@ export class AuthController {
 
   @Post('register')
   registerUser(@Body() registerUserDto: RegisterUserDto) {
-    return this.client.send('auth.register.user', registerUserDto).pipe(
-      catchError((error) => {
-        throw new RpcException(error);
-      }),
-    );
+    return this.client
+      .send<AuthResponse>('auth.register.user', registerUserDto)
+      .pipe(
+        tap(({ user }) => {
+          this.client.emit('mail.welcome', { to: user.email, name: user.name });
+        }),
+        catchError((error) => {
+          throw new RpcException(error);
+        }),
+      );
   }
 
   @Post('login')
@@ -34,5 +48,20 @@ export class AuthController {
   @Get('verify')
   verifyToken(@User() user: CurrentUser, @Token() token: string) {
     return { user, token };
+  }
+
+  @UseGuards(AuthGuard)
+  @Patch('profile')
+  updateProfile(
+    @User() user: CurrentUser,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ) {
+    return this.client
+      .send('auth.update.profile', { id: user.id, ...updateProfileDto })
+      .pipe(
+        catchError((error) => {
+          throw new RpcException(error);
+        }),
+      );
   }
 }
